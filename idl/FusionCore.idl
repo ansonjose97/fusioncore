@@ -1,0 +1,42 @@
+module fusioncore {
+
+    enum SensorType {
+        LIDAR,
+        RADAR
+    };
+
+    @topic
+    struct Measurement {
+        unsigned long long timestamp_ns;
+        unsigned long sensor_id;
+        SensorType sensor_type;
+        double x;
+        double y;
+        double vx;
+        double vy;
+        double pos_variance;
+        double vel_variance;
+    };
+
+    enum TrackStatus {
+        TENTATIVE,
+        CONFIRMED,
+        COASTING
+    };
+
+    @topic
+    struct FusedTrack {
+        unsigned long track_id;
+        unsigned long long timestamp_ns;
+        double x;
+        double y;
+        double vx;
+        double vy;
+        double cov_xx;
+        double cov_yy;
+        double cov_vxvx;
+        double cov_vyvy;
+        unsigned long num_updates;
+        TrackStatus status;
+    };
+};

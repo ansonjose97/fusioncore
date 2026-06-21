@@ -1,0 +1,65 @@
+Build a C++17/20 real-time multi-sensor data-fusion pipeline called "FusionCore", 
+designed to mirror a defence-grade algorithms-and-data-fusion workload. This is a 
+portfolio project: clean architecture, well-tested, fully documented.
+
+GOAL
+Fuse asynchronous LiDAR point-cloud detections and radar-style range/velocity tracks 
+into a single, time-synchronized track picture using a Kalman-filter-based estimator, 
+distributed over a real DDS publish/subscribe transport, running in a multithreaded 
+low-latency pipeline.
+
+DDS IS A FIRST-CLASS REQUIREMENT (do not stub it out):
+- Use a real DDS implementation: Eclipse CycloneDDS (preferred) or eProsima Fast-DDS.
+- Define IDL data types for sensor measurements and fused tracks; generate the DDS 
+  types from IDL as part of the CMake build.
+- Sensor nodes PUBLISH measurements on DDS topics; the fusion node SUBSCRIBES. The 
+  fused track output is PUBLISHED on its own topic and a consumer subscribes to it.
+- Configure and document QoS policies that matter for this domain: RELIABLE vs 
+  BEST_EFFORT, history depth, deadline, and latency budget. Explain each choice.
+- Keep a clean IMessageBus-style abstraction over DDS so the transport is swappable, 
+  but the DEFAULT, working build must use real DDS, not an in-process fake.
+
+ARCHITECTURE (clean, layered, SOLID):
+- idl/          : IDL definitions for Measurement and Track types.
+- sensors/      : simulated LiDAR (10 Hz) and radar (20 Hz) DDS publisher nodes, 
+                  emitting timestamped measurements for configurable scenarios.
+- transport/    : DDS participant/topic/reader/writer wrappers + IMessageBus interface 
+                  and a CycloneDDS-backed implementation with QoS config.
+- fusion/       : the data-fusion core. Time synchronization of out-of-order 
+                  measurements, measurement-to-track association with Mahalanobis 
+                  gating, a Kalman filter (constant-velocity model) per track, and a 
+                  probabilistic track-management layer (birth/confirm/delete).
+- pipeline/     : multithreaded orchestration. Bounded queues between stages, one 
+                  thread per stage, backpressure, clean SIGINT shutdown.
+- app/          : a CLI that wires the DDS graph together and runs scenarios.
+
+ALGORITHMS TO IMPLEMENT EXPLICITLY (the heart of the project):
+- Kalman filter (predict/update), constant-velocity motion model.
+- Measurement-to-track association with Mahalanobis gating.
+- Time synchronization: reorder/buffer measurements by timestamp before fusion.
+- Probabilistic track confirmation and deletion.
+
+LOW-LATENCY & MULTITHREADING:
+- Stage-based threading with bounded queues; measure end-to-end latency.
+- A benchmark reporting median and p99 per-frame fusion latency, plus DDS transport 
+  latency separately.
+
+QUALITY:
+- CMake build; CycloneDDS pulled via package or FetchContent; GoogleTest unit tests.
+- clang-format + .clang-tidy configs.
+- Unit tests for the Kalman math, association, sync buffer, and a DDS round-trip 
+  integration test (publish a measurement, assert the fused track is received).
+- README.md: architecture, the fusion math, the DDS topic/QoS design, the threading 
+  model, and trade-offs, with an architecture diagram (ASCII is fine).
+- docs/ARCHITECTURE.md, docs/PERFORMANCE.md, docs/DDS_DESIGN.md (topics + QoS rationale).
+- GitHub Actions CI: build + clang-tidy + run tests.
+
+DELIVERABLES:
+- Full CMake tree building/testing with: cmake -B build && cmake --build build && ctest
+- A `./fusioncore run --scenario crossing` demo that starts the DDS sensor publishers 
+  and the fusion subscriber and prints fused tracks live.
+- README a recruiter can read to understand the system end to end.
+
+Start by proposing the directory tree, the CMakeLists, and the IDL types, and explain 
+how CycloneDDS will be integrated, BEFORE writing implementation code. Then implement 
+transport (real DDS) -> fusion core with tests -> threaded pipeline -> CLI -> docs.

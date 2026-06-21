@@ -1,0 +1,16 @@
+# Build Requirements
+# ------------------
+# CMake >= 3.16
+# C++17 compiler (MSVC 2019+, GCC 9+, Clang 10+)
+# Git (for dependency fetching)
+
+# Dependencies (fetched automatically by CMake)
+# ----------------------------------------------
+# Eclipse CycloneDDS 0.10.5       - DDS transport (C core)
+# Eclipse CycloneDDS-CXX 0.10.5   - DDS C++ bindings + IDL code generation
+# Eigen 3.4.0                     - Header-only linear algebra (Kalman math)
+# GoogleTest 1.14.0                - Unit testing framework
+
+# Python (optional, for Ninja build tool)
+# ----------------------------------------
+# ninja >= 1.10
